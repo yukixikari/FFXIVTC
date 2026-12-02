@@ -366,7 +366,7 @@ html[data-theme="light"] .sub-mogship .sub-seg-btn.active,
 html[data-theme="light"] .ld-view .sub-seg-btn.active,
 html[data-theme="light"] .sub-seg-btn.active,
 html[data-theme="light"] .market-tab-mini.active,
-html[data-theme="light"] .craft-toggle button.active,
+html[data-theme="light"] .craft-toggle:not(#cf-mode-toggle) button.active,
 html[data-theme="light"] .craft-job-filter-btn.active,
 html[data-theme="light"] .craft-bm-opt.on,
 html[data-theme="light"] .cw-scope-btn.on,
@@ -390,7 +390,7 @@ html[data-theme="light"] .sub-mogship .sub-seg,
 html[data-theme="light"] .ld-view .sub-seg,
 html[data-theme="light"] .market-tabs-mini,
 html[data-theme="light"] .wl-seg,
-html[data-theme="light"] .craft-toggle {
+html[data-theme="light"] .craft-toggle:not(#cf-mode-toggle) {
   background: rgba(112,77,38,.14);
   border-color: rgba(124,86,40,.55);
   box-shadow: inset 0 1px 3px rgba(60,40,14,.2);
@@ -415,3 +415,10 @@ html[data-theme="light"] .craft-batchview-tab.active { color: #3a2a16; font-weig
 html[data-theme="light"] .sub-mogship .sub-mode-btn,
 html[data-theme="light"] .craft-explore-tab,
 html[data-theme="light"] .craft-batchview-tab { box-shadow: none; background: none; border-radius: 0; }  /* 舊規則殘留的方框陰影：頁籤不該有 */
+
+/* ⑬ 自動求解／手動求解（#cf-mode-toggle）：原版設計就是底線式頁籤（與市場頁分頁同一種做法）。
+      先前它被誤套「凹槽外框＋選中緞面」，ID 規則擋住了背景與邊框，卻擋不住 box-shadow，所以漏出怪異的陰影。
+      這裡明確排除，並讓選中／未選中的字色落差與其他頁籤一致。 */
+html[data-theme="light"] #cf-mode-toggle, html[data-theme="light"] #cf-mode-toggle button { box-shadow: none; text-shadow: none; }
+html[data-theme="light"] #cf-mode-toggle button:not(.active) { color: #8c7a63; font-weight: 500; }
+html[data-theme="light"] #cf-mode-toggle button.active { color: #3a2a16; font-weight: 700; }
