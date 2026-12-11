@@ -532,6 +532,17 @@ app.buildSub = function (){
 <div class="sub-search-opts">
   <div class="sub-search-opt"><label class="sub-lbl" for="sub-loot-sort"><i class="ph ph-arrows-down-up"></i>結果排序依據</label><select id="sub-loot-sort" class="sub-sel"><option value="exp">EXP 效率（預設）</option><option value="time">最短耗時</option><option value="total">最高經驗值</option><option value="coverage" disabled>物品覆蓋效率（先選必須獲得物品）</option><option value="count" disabled>物品數量效率（先選必須獲得物品）</option></select></div>
   <div class="sub-search-opt"><label class="sub-lbl" for="sub-max-stops"><i class="ph ph-map-pin-line"></i>站數上限</label><select id="sub-max-stops" class="sub-sel"><option value="5">不限（最多5站）</option><option value="1">只算1站</option><option value="2">最多2站</option><option value="3">最多3站</option><option value="4">最多4站</option></select></div>
+  <div class="sub-search-opt" id="sub-exp-opt"><label class="sub-lbl" for="sub-exp-btn"><i class="ph ph-trend-up"></i>經驗值範圍</label>
+    <div class="wl-dd craft-dd explore-dd sub-exp-dd" id="sub-exp-dd">
+      <button type="button" class="wl-dd-btn" id="sub-exp-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="sub-exp-pop"><span id="sub-exp-btn-txt">不限</span><i class="ph ph-caret-down"></i></button>
+      <div class="wl-dd-list sub-exp-pop" id="sub-exp-pop" role="dialog" aria-label="整趟路線經驗值範圍" hidden>
+        <div class="sub-exp-pop-row"><label class="sub-lbl" for="sub-exp-min">最少</label><input type="number" id="sub-exp-min" class="sub-inp" min="0" step="1000" inputmode="numeric" placeholder="不限"></div>
+        <div class="sub-exp-pop-row"><label class="sub-lbl" for="sub-exp-max">最多</label><input type="number" id="sub-exp-max" class="sub-inp" min="0" step="1000" inputmode="numeric" placeholder="不限"></div>
+        <div class="sub-exp-pop-hint">整趟路線（所有站加總）的經驗值，留空＝不限</div>
+        <div class="sub-exp-pop-acts"><button type="button" id="sub-exp-next-btn" class="sub-owned-mini-btn" title="把「最少」設為升到下一級所需的經驗值"><i class="ph ph-arrow-fat-up"></i>下一級所需</button><button type="button" id="sub-exp-clear-btn" class="sub-owned-mini-btn"><i class="ph ph-x-circle"></i>清除</button></div>
+      </div>
+    </div>
+  </div>
 </div>
 ${app.exploreUi.searchRowHtml('sub-search-btn')}
 <div class="sub-filters-section">
@@ -598,6 +609,8 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
       const letterChk=root.querySelector('#sub-letter');if(letterChk)letterChk.checked=!!savedFilter.letterOnly;
       const sortSel0=root.querySelector('#sub-loot-sort');if(sortSel0&&savedFilter.sortBy&&sortSel0.querySelector(`option[value="${savedFilter.sortBy}"]`))sortSel0.value=savedFilter.sortBy;
       const stopSel0=root.querySelector('#sub-max-stops');if(stopSel0&&savedFilter.maxStops&&stopSel0.querySelector(`option[value="${savedFilter.maxStops}"]`))stopSel0.value=String(savedFilter.maxStops);
+      const eMin0=root.querySelector('#sub-exp-min');if(eMin0&&savedFilter.expMin)eMin0.value=savedFilter.expMin;
+      const eMax0=root.querySelector('#sub-exp-max');if(eMax0&&savedFilter.expMax)eMax0.value=savedFilter.expMax;
     }
 
     /* ── 路線搜尋的「擁有部件」模式 ──────────────────────────────────
@@ -717,6 +730,8 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
     mkStepper(root.querySelector('#sub-hrs'),{step:1,min:0,max:23,wrap:true});
     mkStepper(root.querySelector('#sub-mins'),{step:1,min:0,max:59,wrap:true});
     mkStepper(root.querySelector('#sub-target-min'),{step:1,min:0,max:59,wrap:true});
+    /* 經驗值範圍：沿用同一套「－ 數字 ＋」元件（不使用瀏覽器原生的灰白上下箭頭）；經驗值位數多，欄位加寬 */
+    ['#sub-exp-min','#sub-exp-max'].forEach(q=>{const el=root.querySelector(q);mkStepper(el,{step:1000,min:0});if(el)el.classList.add('sub-stepper-inp-exp');});
 
     /* ── 「指定收成時間」模式 ──────────────────────────────────────────
      * 自訂的「日期＋時＋分」欄位負責直接輸入／點按鈕操作；同時保留原生
@@ -889,6 +904,7 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
         const expToNext=(SUB_RANKS[subRank]||[])[0];
         expEl.innerHTML=expToNext?`<i class="ph ph-arrow-fat-up"></i>下一級 <b>${expToNext.toLocaleString()}</b> 經驗值`:(SUB_RANKS[subRank]?'<i class="ph ph-crown"></i>已達最高等級':'');
       }
+      { const nb=root.querySelector('#sub-exp-next-btn'); if(nb) nb.disabled=!(SUB_RANKS[subRank]||[])[0]; }
       const expBadge=root.querySelector('#sub-exp-badge');
       if(expBadge)expBadge.setAttribute('data-tip',buildLevelTableTip());
       selH=PARTS.hull.find(p=>p[0]===root.querySelector('#sub-hull').value);
@@ -1030,6 +1046,34 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
       if(hasSearched)root.querySelector('#sub-search-btn')?.click();
     }));
 
+/* ── 經驗值範圍（整趟路線總經驗）：兩格都可留空＝不限；只填「最多」＝上限 ── */
+const expMinEl=root.querySelector('#sub-exp-min'),expMaxEl=root.querySelector('#sub-exp-max'),expNextBtn=root.querySelector('#sub-exp-next-btn');
+const readExpRange=()=>{const n=el=>Math.max(0,Math.floor(Number(el&&el.value))||0);return{min:n(expMinEl),max:n(expMaxEl)};};
+const expRangeText=r=>r.min&&r.max?`${r.min.toLocaleString()}～${r.max.toLocaleString()}`:r.max?`≤ ${r.max.toLocaleString()}`:r.min?`≥ ${r.min.toLocaleString()}`:'';
+/* 開關浮層：做法與其他下拉選單一致（開一個、其餘關閉；點外面或按 Esc 關閉） */
+const expDd=root.querySelector('#sub-exp-dd'),expBtn=root.querySelector('#sub-exp-btn'),expBtnTxt=root.querySelector('#sub-exp-btn-txt'),expPop=root.querySelector('#sub-exp-pop'),expClearBtn=root.querySelector('#sub-exp-clear-btn');
+/* 按鈕文字＝目前狀態：沒設定顯示「不限」，有設定顯示「≤ 30,000」並亮起金色；
+   這個控制項放在搜尋鈕上方、永遠看得到，所以不需要另外的提示標籤 */
+const updateExpTag=()=>{const t=expRangeText(readExpRange());if(expBtnTxt)expBtnTxt.textContent=t||'不限';if(expDd)expDd.classList.toggle('is-active',!!t);};
+const closeExpPop=()=>{if(!expPop)return;expPop.hidden=true;if(expDd)expDd.classList.remove('open');if(expBtn)expBtn.setAttribute('aria-expanded','false');};
+if(expBtn&&expPop)expBtn.addEventListener('click',e=>{
+  e.stopPropagation();
+  const was=!expPop.hidden;
+  document.querySelectorAll('.explore-dd .wl-dd-list').forEach(l=>{l.hidden=true;l.parentNode.classList.remove('open');});
+  if(!was){expPop.hidden=false;expDd.classList.add('open');expBtn.setAttribute('aria-expanded','true');}
+});
+document.addEventListener('click',e=>{if(root.isConnected&&expDd&&!expDd.contains(e.target))closeExpPop();});
+document.addEventListener('keydown',e=>{if(root.isConnected&&e.key==='Escape'&&expPop&&!expPop.hidden){closeExpPop();e.stopPropagation();}},true);
+let expRerunT=null;
+/* 稍微延遲再重新搜尋：長按 ＋／－ 連續調整時，不會每跳一次就跑一次計算 */
+const rerunIfSearched=()=>{clearTimeout(expRerunT);expRerunT=setTimeout(()=>{if(hasSearched){const b=root.querySelector('#sub-search-btn');if(b)b.click();}},450);};
+[expMinEl,expMaxEl].forEach(el=>{if(!el)return;el.addEventListener('input',updateExpTag);el.addEventListener('change',()=>{updateExpTag();rerunIfSearched();});});
+if(expNextBtn)expNextBtn.addEventListener('click',()=>{const need=(SUB_RANKS[subRank]||[])[0];if(!need||!expMinEl)return;expMinEl.value=need;updateExpTag();rerunIfSearched();});
+/* 空結果提示裡的「取消經驗值範圍」按鈕：放寬由玩家自己決定，不會自動改動結果 */
+root.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('[data-exp-relax]')))return;if(expMinEl)expMinEl.value='';if(expMaxEl)expMaxEl.value='';updateExpTag();const b=root.querySelector('#sub-search-btn');if(b)b.click();});
+if(expClearBtn)expClearBtn.addEventListener('click',()=>{if(expMinEl)expMinEl.value='';if(expMaxEl)expMaxEl.value='';updateExpTag();rerunIfSearched();});
+updateExpTag();
+
     /* ── 取得（必要時建立）背景計算用的 Web Worker ──
      * 若瀏覽器不支援 Worker，或 Worker 檔案載入失敗（例如直接用
      * file:// 開啟網頁、沒有經過伺服器），自動退回主執行緒同步計算，
@@ -1038,7 +1082,7 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
       if(this._subWorkerFailed)return null;
       if(this._subWorker)return this._subWorker;
       try{
-        const w=new Worker('js/sub-worker.js?v=3');
+        const w=new Worker('js/sub-worker.js?v=4');
         w.addEventListener('error',ev=>{
           console.warn('[XIV] sub_worker 執行失敗，改回主執行緒計算：',ev.message);
           this._subWorkerFailed=true;this._subWorker=null;
@@ -1061,7 +1105,7 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
       if(!this._subWorkerPool)this._subWorkerPool=[];
       while(this._subWorkerPool.length<n){
         try{
-          const w=new Worker('js/sub-worker.js?v=3');
+          const w=new Worker('js/sub-worker.js?v=4');
           w.addEventListener('error',ev=>{
             console.warn('[XIV] sub_worker（平行池）執行失敗，改回單一 Worker 計算：',ev.message);
             this._subWorkerPoolFailed=true;
@@ -1102,7 +1146,9 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
       const SORT_APPLY={exp:['epm',-1],time:['time',1],total:['exp',-1],coverage:['itemEff',-1],count:['itemEff',-1]};
       const sortApply=SORT_APPLY[sortChoice]||SORT_APPLY.exp;
       sortKey=sortApply[0];sortDir=sortApply[1];
-      const searchOpts={maxStops,sortBy:({exp:'epm',time:'time',total:'exp'})[sortChoice]||'epm'};
+      const expRange=readExpRange();
+      if(expRange.min&&expRange.max&&expRange.min>expRange.max){res.innerHTML='<div class="sub-empty">經驗值範圍的「最少」不能大於「最多」，請修正後再搜尋</div>';return;}
+      const searchOpts={maxStops,sortBy:({exp:'epm',time:'time',total:'exp'})[sortChoice]||'epm',expMin:expRange.min,expMax:expRange.max};
       subSetSearchOpts(searchOpts);
 
       const timeMode=root.querySelector('#sub-time-mode-target')?.checked?'target':'dur';
@@ -1232,7 +1278,7 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
         // sub-letter: full-mode + letterOnly checkbox → show .sec-ltr instead of .sec-full
         // sub-compact handles its own display separately; clear sub-letter in compact mode
         mogship.classList.toggle('sub-letter', letterOnly && !mogship.classList.contains('sub-compact'));
-        if(!routes.length){res.innerHTML='<div class="sub-empty">未找到符合條件的路線</div>';return;}
+        if(!routes.length){res.innerHTML=expRangeText(expRange)?`<div class="sub-empty">經驗值範圍（${expRangeText(expRange)}）內沒有符合目前條件的路線。可能是範圍太窄，或與其他條件（時間、站數上限、目的地…）互相衝突。<div class="sub-exp-relax-wrap"><button type="button" class="sub-owned-mini-btn" data-exp-relax="1"><i class="ph ph-x-circle"></i>取消經驗值範圍並重新搜尋</button></div></div>`:'<div class="sub-empty">未找到符合條件的路線</div>';return;}
 
         /* 目前配置的探索/收集/恩惠數值，供「單一配裝」模式整批路線共用；
            「擁有部件」模式下每條路線可能用不同組合跑出來，改用該列自己
@@ -1485,7 +1531,7 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
         const SORT_NAME={exp:'EXP 效率',time:'最短耗時',total:'最高經驗值',coverage:'物品覆蓋效率',count:'物品數量效率'};
         const poolByLoot=!!(mustLootIds.length&&SORT_LOOT_NAME[sortChoice]);
         const truncated=!poolByLoot&&routes.length>=200;
-        res.insertAdjacentHTML('afterbegin',`<div class="sub-target-hint">共 ${routes.length} 筆結果${truncated?`（已達 200 筆上限，保留的是依「${SORT_NAME[sortChoice]}」排在最前面的 200 筆）`:''}。欄位標題（卡片式為排序鈕）可再排序，只會重排目前這些結果。</div>`);
+        res.insertAdjacentHTML('afterbegin',`<div class="sub-target-hint">共 ${routes.length} 筆結果${expRangeText(expRange)?`（已套用經驗值範圍 ${expRangeText(expRange)}）`:''}${truncated?`（已達 200 筆上限，保留的是依「${SORT_NAME[sortChoice]}」排在最前面的 200 筆）`:''}。欄位標題（卡片式為排序鈕）可再排序，只會重排目前這些結果。</div>`);
       };
 
       const handleOwnedResult=(result)=>{
@@ -1638,6 +1684,8 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
           letterOnly,
           sortBy:root.querySelector('#sub-loot-sort')?.value||'exp',
           maxStops:root.querySelector('#sub-max-stops')?.value||'5',
+          expMin:root.querySelector('#sub-exp-min')?.value||'',
+          expMax:root.querySelector('#sub-exp-max')?.value||'',
           time:{
             days:root.querySelector('#sub-days')?.value,
             hrs:root.querySelector('#sub-hrs')?.value,
@@ -1661,6 +1709,7 @@ ${app.exploreUi.searchRowHtml('sub-search-btn')}
       letterOnly=false;
       const sortSel1=root.querySelector('#sub-loot-sort');if(sortSel1)sortSel1.value='exp';
       const stopSel1=root.querySelector('#sub-max-stops');if(stopSel1)stopSel1.value='5';
+      if(expMinEl)expMinEl.value='';if(expMaxEl)expMaxEl.value='';updateExpTag();
       updateLootSortVisibility();
       saveFilterState();
     });
